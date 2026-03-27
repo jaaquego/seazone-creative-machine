@@ -1,17 +1,17 @@
 ## Versao A
-Abordagem: Investimento Premium
-Headline: Novo Campeche SPOT II
-Subheadline: Seu patrimônio valorizado em uma das áreas mais promissoras de Florianópolis
-CTA: Fale com Especialista
-Localizacao: Florianópolis SC
+Abordagem: Exclusividade oceanica
+Headline: Novo Campeche: Seu investimento frente ao mar
+Subheadline: Oportunidade única para investidores em localização privilegiada com vista permanente para o oceano
+CTA: Agende sua visita hoje
+Localizacao: Florianopolis SC
 ROI: N/A
-Descricao visual: Foto aérea do pôr do sol no Campeche, mostrando praia e empreendimento em primeiro plano, tons dourados e azuis, ângulo diagonal destacando a extensão da orla
+Descricao visual: Foto aérea do empreendimento ao por do sol, destacando a vista panorâmica do mar, com ondas quebrando na praia e tons dourados refletindo nas janelas do prédio
 
 ## Versao B
-Abordagem: Urgência e Exclusividade
-Headline: Últimas Unidades no Novo Campeche
-Subheadline: Seu investimento em localização privilegiada, a poucos passos da praia
-CTA: Reserve Agora
-Localizacao: Florianópolis SC
+Abordagem: Retorno garantido
+Headline: Invista no paraíso do novo Campeche
+Subheadline: Seu patrimônio valorizado em uma das áreas que mais crescem em Florianópolis
+CTA: Garanta sua unidade
+Localizacao: Florianopolis SC
 ROI: N/A
-Descricao visual: Interior de apartamento decorado com vista para o mar, living integrado com varanda gourmet, luz natural abundante, móveis sofisticados em tons neutros, ângulo frontal amplo
+Descricao visual: Foto interna de apartamento decorado com vista para o mar através de janelas do piso ao teto, mobília sofisticada em tons neutros, luz natural abundante

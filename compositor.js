@@ -6,12 +6,25 @@ const path = require('path');
 
 // === HELPERS ===
 
-function baixarImagemBase64(url) {
+function carregarImagemBase64(fonte) {
+  // Local file path
+  if (!fonte.startsWith('http') && !fonte.startsWith('data:')) {
+    const fullPath = path.isAbsolute(fonte) ? fonte : path.join(__dirname, fonte);
+    if (fs.existsSync(fullPath)) {
+      const buf = fs.readFileSync(fullPath);
+      const ext = fullPath.match(/\.(png|webp)$/i) ? 'png' : 'jpeg';
+      return Promise.resolve(`data:image/${ext};base64,${buf.toString('base64')}`);
+    }
+    return Promise.resolve('');
+  }
+  // Already base64
+  if (fonte.startsWith('data:')) return Promise.resolve(fonte);
+  // URL
   return new Promise((resolve) => {
-    const mod = url.startsWith('https') ? https : http;
-    const req = mod.get(url, { headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 30000 }, (res) => {
+    const mod = fonte.startsWith('https') ? https : http;
+    const req = mod.get(fonte, { headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 30000 }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-        return baixarImagemBase64(res.headers.location).then(resolve);
+        return carregarImagemBase64(res.headers.location).then(resolve);
       }
       const chunks = [];
       res.on('data', d => chunks.push(d));
@@ -212,7 +225,7 @@ async function comporCriativo({
   outputPath
 }) {
   // Load assets as base64
-  const fotoB64 = fotoUrl.startsWith('http') ? await baixarImagemBase64(fotoUrl) : fotoUrl;
+  const fotoB64 = await carregarImagemBase64(fotoUrl);
   const logoB64 = lerArquivoBase64('assets/logo-seazone.png');
   const fonteRegular = lerArquivoBase64('assets/fonts/seazone-font.ttf');
   const fonteBold = lerArquivoBase64('assets/fonts/seazone-font-bold.ttf');

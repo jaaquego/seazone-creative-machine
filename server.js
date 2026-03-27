@@ -71,24 +71,13 @@ function buscarUrl(url) {
   });
 }
 
-// === GEMINI 2.5 Flash (principal) ===
+// === AGENTE TEXTO — OpenRouter (Claude 3.5 Sonnet) ===
 
-async function chamarGemini(systemPrompt, userPrompt, maxTokens = 2000) {
-  const genAI = new GoogleGenerativeAI(GEMINI_KEY);
-  const model = genAI.getGenerativeModel({
-    model: 'gemini-2.5-flash-preview-05-20',
-    systemInstruction: systemPrompt
-  });
-  const result = await model.generateContent({
-    contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-    generationConfig: { maxOutputTokens: maxTokens, temperature: 0.7 }
-  });
-  return result.response.text();
-}
+async function chamarAgenteTexto(systemPrompt, userPrompt, maxTokens = 2000) {
+  if (!OPENROUTER_KEY || OPENROUTER_KEY.includes('cole-sua')) {
+    throw new Error('OPENROUTER_API_KEY nao configurada no .env');
+  }
 
-// === OPENROUTER (backup — Claude 3.5 Sonnet) ===
-
-function chamarOpenRouter(systemPrompt, userPrompt, maxTokens = 2000) {
   return new Promise((resolve, reject) => {
     const postData = JSON.stringify({
       model: 'anthropic/claude-3.5-sonnet',
@@ -116,6 +105,7 @@ function chamarOpenRouter(systemPrompt, userPrompt, maxTokens = 2000) {
         try {
           const data = JSON.parse(body);
           if (data.error) return reject(new Error(data.error.message || 'Erro OpenRouter'));
+          console.log('    [Texto] OpenRouter (Claude 3.5 Sonnet) OK');
           resolve(data.choices[0].message.content);
         } catch (e) { reject(new Error(`Parse error: ${body.substring(0, 200)}`)); }
       });
@@ -127,105 +117,15 @@ function chamarOpenRouter(systemPrompt, userPrompt, maxTokens = 2000) {
   });
 }
 
-// === AGENTE TEXTO — Gemini primeiro, OpenRouter como fallback ===
+// === BUSCA FOTOS DO USUARIO ===
 
-async function chamarAgenteTexto(systemPrompt, userPrompt, maxTokens = 2000) {
-  const hasGemini = GEMINI_KEY && !GEMINI_KEY.includes('cole-sua');
-  const hasOR = OPENROUTER_KEY && !OPENROUTER_KEY.includes('cole-sua');
-
-  if (hasGemini) {
-    try {
-      console.log('    [Texto] Usando Gemini 2.5 Flash');
-      return await chamarGemini(systemPrompt, userPrompt, maxTokens);
-    } catch (e) {
-      console.log(`    [Texto] Gemini falhou (${e.message}), tentando OpenRouter...`);
-    }
-  }
-  if (hasOR) {
-    console.log('    [Texto] Usando OpenRouter (Claude 3.5 Sonnet)');
-    return await chamarOpenRouter(systemPrompt, userPrompt, maxTokens);
-  }
-  throw new Error('Nenhuma API de texto disponivel. Configure GEMINI_API_KEY ou OPENROUTER_API_KEY no .env');
-}
-
-// === OPENAI IMAGE (gpt-image-1 / dall-e-3) ===
-
-async function gerarImagemOpenAI(prompt, filename) {
-  if (!openai) throw new Error('OPENAI_API_KEY nao configurada');
-
-  const models = ['gpt-image-1', 'dall-e-3'];
-  for (const model of models) {
-    try {
-      const params = {
-        model,
-        prompt,
-        n: 1,
-        size: '1024x1024',
-        response_format: 'b64_json'
-      };
-      if (model === 'dall-e-3') params.quality = 'hd';
-      else params.quality = 'high';
-
-      const resp = await openai.images.generate(params);
-      const b64 = resp.data[0].b64_json;
-      const imgDir = path.join(ROOT, 'criativos', 'png');
-      if (!fs.existsSync(imgDir)) fs.mkdirSync(imgDir, { recursive: true });
-      const filepath = path.join(imgDir, `${filename}.png`);
-      fs.writeFileSync(filepath, Buffer.from(b64, 'base64'));
-      console.log(`    [Imagem] Gerada com ${model}: ${filename}.png`);
-      return filepath;
-    } catch (e) {
-      console.log(`    [Imagem] ${model} falhou: ${e.message}`);
-    }
-  }
-  throw new Error('Nenhum modelo OpenAI de imagem funcionou');
-}
-
-// === FAL.AI (Flux — fallback de imagem) ===
-
-async function gerarImagemFal(prompt, filename) {
-  const resultado = await fal.subscribe('fal-ai/flux/dev', {
-    input: {
-      prompt, image_size: 'landscape_16_9',
-      num_inference_steps: 28, guidance_scale: 3.5,
-      num_images: 1, enable_safety_checker: true
-    }
-  });
-  const imgUrl = resultado.data.images[0].url;
-  return new Promise((resolve, reject) => {
-    const mod = imgUrl.startsWith('https') ? https : require('http');
-    mod.get(imgUrl, { headers: { 'User-Agent': 'Mozilla/5.0' } }, (res) => {
-      const chunks = [];
-      res.on('data', d => chunks.push(d));
-      res.on('end', () => {
-        const imgDir = path.join(ROOT, 'criativos', 'png');
-        if (!fs.existsSync(imgDir)) fs.mkdirSync(imgDir, { recursive: true });
-        const filepath = path.join(imgDir, `${filename}.png`);
-        fs.writeFileSync(filepath, Buffer.concat(chunks));
-        console.log(`    [Imagem] Gerada com Fal.ai Flux: ${filename}.png`);
-        resolve(filepath);
-      });
-    }).on('error', reject);
-  });
-}
-
-// === AGENTE IMAGEM — OpenAI primeiro, Fal.ai como fallback ===
-
-async function gerarImagem(prompt, filename) {
-  const hasOpenAI = OPENAI_KEY && !OPENAI_KEY.includes('cole-sua');
-  const hasFal = FAL_KEY && !FAL_KEY.includes('cole-sua');
-
-  if (hasOpenAI) {
-    try {
-      return await gerarImagemOpenAI(prompt, filename);
-    } catch (e) {
-      console.log(`    [Imagem] OpenAI falhou, tentando Fal.ai...`);
-    }
-  }
-  if (hasFal) {
-    return await gerarImagemFal(prompt, filename);
-  }
-  throw new Error('Nenhuma API de imagem disponivel. Configure OPENAI_API_KEY ou FAL_KEY no .env');
+function buscarFotosCampanha(nome) {
+  const dir = path.join(ROOT, 'assets', 'campanhas', nome);
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir)
+    .filter(f => /\.(jpg|jpeg|png|webp)$/i.test(f))
+    .sort()
+    .map(f => path.join(dir, f));
 }
 
 // === ROTEIRO PARSER ===
@@ -257,7 +157,7 @@ function extrairVersao(texto, marcador) {
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'application/javascript',
   '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg',
-  '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
+  '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp4': 'video/mp4', '.mp3': 'audio/mpeg',
 };
 
 function sendJSON(res, data, status = 200) {
@@ -281,6 +181,50 @@ function readBody(req) {
     req.on('data', chunk => body += chunk);
     req.on('end', () => resolve(body));
   });
+}
+
+function readBodyBuffer(req) {
+  return new Promise((resolve) => {
+    const chunks = [];
+    req.on('data', chunk => chunks.push(chunk));
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+  });
+}
+
+// Parse multipart form data from buffer — extracts text fields and files
+function parseMultipart(buffer, boundary) {
+  const fields = {};
+  const files = [];
+  const sep = Buffer.from('--' + boundary);
+
+  let start = 0;
+  while (true) {
+    const idx = buffer.indexOf(sep, start);
+    if (idx === -1) break;
+    const nextIdx = buffer.indexOf(sep, idx + sep.length);
+    if (nextIdx === -1) break;
+
+    const part = buffer.slice(idx + sep.length, nextIdx);
+    const headerEnd = part.indexOf('\r\n\r\n');
+    if (headerEnd === -1) { start = nextIdx; continue; }
+
+    const headerStr = part.slice(0, headerEnd).toString('utf-8');
+    const body = part.slice(headerEnd + 4, part.length - 2); // trim trailing \r\n
+
+    const nameMatch = headerStr.match(/name="([^"]+)"/);
+    const filenameMatch = headerStr.match(/filename="([^"]+)"/);
+
+    if (nameMatch) {
+      const name = nameMatch[1];
+      if (filenameMatch && filenameMatch[1]) {
+        files.push({ field: name, filename: filenameMatch[1], data: body });
+      } else {
+        fields[name] = body.toString('utf-8').trim();
+      }
+    }
+    start = nextIdx;
+  }
+  return { fields, files };
 }
 
 // === LOAD BRAND + SKILLS ===
@@ -359,40 +303,32 @@ const server = http.createServer(async (req, res) => {
       return sendJSON(res, { ok: true });
     }
 
-    // --- POST /api/analisar — OPENROUTER (Claude 3.5 Sonnet gera roteiro) ---
-    // Accepts both JSON and FormData (multipart)
+    // --- POST /api/analisar — Gemini/OpenRouter gera roteiro + salva fotos do usuario ---
     if (pathname === '/api/analisar' && req.method === 'POST') {
-      const rawBody = await readBody(req);
       const contentType = req.headers['content-type'] || '';
 
       let inputUrl = '', objetivo = '', canal = '', extra = '', tons = '';
+      let uploadedFiles = [];
 
       if (contentType.includes('application/json')) {
+        const rawBody = await readBody(req);
         const json = JSON.parse(rawBody);
         inputUrl = (json.url || '').trim();
         objetivo = json.objetivo || '';
         canal = json.canal || '';
         extra = json.extra || '';
         tons = json.tons || '';
-      } else {
-        // Parse multipart form data (simple extraction)
+      } else if (contentType.includes('multipart')) {
+        const rawBuffer = await readBodyBuffer(req);
         const boundary = contentType.split('boundary=')[1];
         if (boundary) {
-          const parts = rawBody.split('--' + boundary);
-          for (const part of parts) {
-            const nameMatch = part.match(/name="([^"]+)"/);
-            if (!nameMatch) continue;
-            const name = nameMatch[0].match(/name="([^"]+)"/)[1];
-            const valueMatch = part.split('\r\n\r\n');
-            if (valueMatch.length < 2) continue;
-            const value = valueMatch[1].replace(/\r\n--$/, '').trim();
-            if (name === 'url') inputUrl = value;
-            else if (name === 'objetivo') objetivo = value;
-            else if (name === 'canal') canal = value;
-            else if (name === 'extra') extra = value;
-            else if (name === 'tons') tons = value;
-            // Note: file uploads are saved but not parsed here for simplicity
-          }
+          const { fields, files } = parseMultipart(rawBuffer, boundary);
+          inputUrl = (fields.url || '').trim();
+          objetivo = fields.objetivo || '';
+          canal = fields.canal || '';
+          extra = fields.extra || '';
+          tons = fields.tons || '';
+          uploadedFiles = files;
         }
       }
 
@@ -401,6 +337,21 @@ const server = http.createServer(async (req, res) => {
       // Campaign name from URL
       let nome = inputUrl.replace(/https?:\/\/(www\.)?/, '').replace(/[^a-z0-9]/gi, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').toLowerCase();
       if (nome.length > 40) nome = nome.substring(0, 40);
+
+      // Save uploaded photos
+      if (uploadedFiles.length > 0) {
+        const campaignDir = path.join(ROOT, 'assets', 'campanhas', nome);
+        if (!fs.existsSync(campaignDir)) fs.mkdirSync(campaignDir, { recursive: true });
+        let fileCount = 0;
+        for (const file of uploadedFiles) {
+          if (file.data.length > 100) { // skip empty parts
+            const ext = file.filename.split('.').pop().toLowerCase() || 'png';
+            const savePath = path.join(campaignDir, `${file.field}_${String(fileCount++).padStart(2, '0')}.${ext}`);
+            fs.writeFileSync(savePath, file.data);
+            console.log(`    [Upload] Salvo: ${savePath}`);
+          }
+        }
+      }
 
       // Fetch URL content
       const conteudoUrl = await buscarUrl(inputUrl);
@@ -528,7 +479,7 @@ Descricao visual: [valor]`
       return sendJSON(res, { ok: true, campanha: nome });
     }
 
-    // --- POST /api/aprovar — OPENROUTER (prompts) + FAL.AI (Flux foto) + COMPOSITOR (layout final) ---
+    // --- POST /api/aprovar — COMPOSITOR com fotos do usuario ---
     if (pathname === '/api/aprovar' && req.method === 'POST') {
       const body = JSON.parse(await readBody(req));
       const nome = body.campanha || '';
@@ -536,98 +487,45 @@ Descricao visual: [valor]`
 
       if (!roteiroMd) return sendJSON(res, { erro: 'Roteiro nao encontrado' }, 404);
 
+      // Busca fotos enviadas pelo usuario
+      const fotos = buscarFotosCampanha(nome);
+      if (fotos.length === 0) {
+        return sendJSON(res, { erro: 'Nenhuma foto encontrada. Envie fotos do empreendimento na tela de Nova Campanha antes de aprovar.' }, 400);
+      }
+
       // Parse roteiro fields
       const versaoA = extrairVersao(roteiroMd, '## Vers.o A');
       const versaoB = extrairVersao(roteiroMd, '## Vers.o B');
 
-      // Extract global fields (localizacao, roi) from top of roteiro
-      const locMatch = roteiroMd.match(/Localizacao[:\s]+(.+?)(?:\n|$)/i);
-      const roiMatch = roteiroMd.match(/ROI[:\s]+(.+?)(?:\n|$)/i);
-      const localizacao = locMatch ? locMatch[1].trim() : 'Florianópolis, SC';
-      const roi = roiMatch ? roiMatch[1].trim() : '';
+      // Extract localizacao and ROI (from versaoA or global)
+      const localizacao = versaoA.localizacao || versaoB.localizacao || 'Florianópolis, SC';
+      const roi = versaoA.roi || versaoB.roi || '';
 
-      console.log(`  Gerando prompts de imagem via OpenRouter para: ${nome}`);
+      console.log(`  Compondo criativos com ${fotos.length} foto(s) do usuario...`);
 
-      // Step 1: OpenRouter generates Flux prompts (photo only, no text)
-      const respPrompts = await chamarAgenteTexto(
-        `Voce e um diretor de arte especializado em marketing imobiliario de luxo no Brasil.
-Crie prompts detalhados em INGLES para geracao de FOTOS com Flux AI.
-IMPORTANTE: O prompt deve gerar apenas a FOTO/CENA, sem texto, sem overlay, sem layout.
-A foto sera usada como hero image em um criativo composto depois.
-Retorne APENAS JSON valido, sem markdown, sem explicacoes.`,
-
-        `MARCA: Seazone - short stay premium no Brasil
-ROTEIRO:
-${roteiroMd}
-
-Retorne APENAS este JSON:
-{
-  "versaoA": {
-    "prompt": "photorealistic hero photograph for luxury real estate marketing, [cena da versao A em ingles: ambiente, arquitetura, iluminacao, mood], Brazilian beach property, golden hour lighting, cinematic composition, no text, no overlay, no graphics, landscape format, 4k, high quality",
-    "filename": "${nome}_versao_a"
-  },
-  "versaoB": {
-    "prompt": "photorealistic hero photograph for luxury real estate marketing, [cena da versao B em ingles: ambiente diferente, mood diferente], Brazilian beach property, natural light, cinematic composition, no text, no overlay, no graphics, landscape format, 4k, high quality",
-    "filename": "${nome}_versao_b"
-  }
-}`
-      );
-
-      let prompts;
-      try {
-        const jsonMatch = respPrompts.match(/\{[\s\S]*\}/);
-        prompts = JSON.parse(jsonMatch[0]);
-      } catch (e) {
-        return sendJSON(res, { erro: `Erro ao parsear prompts: ${e.message}` }, 500);
-      }
-
-      // Step 2: Generate photos (OpenAI first, Fal.ai fallback)
-      console.log(`  Gerando fotos...`);
-      const fotoUrls = {};
-
-      for (const [versao, info] of Object.entries(prompts)) {
-        try {
-          // gerarImagem saves to disk and returns filepath
-          const filepath = await gerarImagem(info.prompt, `${info.filename}_foto`);
-          // For compositor, we need a file:// URL or base64
-          const imgBuf = fs.readFileSync(filepath);
-          const b64 = `data:image/png;base64,${imgBuf.toString('base64')}`;
-          fotoUrls[versao] = { url: b64, ...info };
-        } catch (e) {
-          console.error(`  Erro foto ${versao}: ${e.message}`);
-          return sendJSON(res, { erro: `Erro geracao imagem (${versao}): ${e.message}` }, 500);
-        }
-      }
-
-      // Step 3: Compositor assembles final creative (photo + layout + text)
-      console.log(`  Compondo criativos finais...`);
       const imagensGeradas = [];
-      const versoes = { versaoA, versaoB };
+      const versoes = [
+        { key: 'a', data: versaoA, foto: fotos[0] },
+        { key: 'b', data: versaoB, foto: fotos[1 % fotos.length] }
+      ];
 
-      for (const [key, info] of Object.entries(fotoUrls)) {
-        const v = versoes[key] || {};
+      for (const v of versoes) {
+        const outputPath = `criativos/png/${nome}_versao_${v.key}.png`;
         try {
-          const outputPath = `criativos/png/${info.filename}.png`;
           await comporCriativo({
-            fotoUrl: info.url,
-            headline: v.headline || 'Invista com a Seazone',
-            subheadline: v.subheadline || '',
-            cta: v.cta || 'Saiba mais',
-            localizacao: localizacao,
+            fotoUrl: v.foto,  // caminho local — compositor aceita
+            headline: v.data.headline || 'Invista com a Seazone',
+            subheadline: v.data.subheadline || '',
+            cta: v.data.cta || 'Saiba mais',
+            localizacao,
             nomeEmpreendimento: nome,
-            dadoRoi: roi || '16,4%',
+            dadoRoi: roi || 'N/A',
             outputPath
           });
-          imagensGeradas.push(`${info.filename}.png`);
+          imagensGeradas.push(`${nome}_versao_${v.key}.png`);
         } catch (e) {
-          console.error(`  Erro compositor ${key}: ${e.message}`);
-          // Fallback: just download the raw photo
-          try {
-            await gerarImagemFal(info.prompt || '', info.filename);
-            imagensGeradas.push(`${info.filename}.png`);
-          } catch (e2) {
-            console.error(`  Fallback tambem falhou: ${e2.message}`);
-          }
+          console.error(`  Erro compositor versao ${v.key}: ${e.message}`);
+          return sendJSON(res, { erro: `Erro ao compor criativo versao ${v.key.toUpperCase()}: ${e.message}` }, 500);
         }
       }
 
@@ -635,10 +533,117 @@ Retorne APENAS este JSON:
       return sendJSON(res, { ok: true, imagens: imagensGeradas });
     }
 
+    // --- POST /api/gerar-script-video — Gemini/OpenRouter gera roteiro de cenas ---
+    if (pathname === '/api/gerar-script-video' && req.method === 'POST') {
+      const body = JSON.parse(await readBody(req));
+      const nome = body.campanha || '';
+      const duracao = body.duracao || 20;
+      const tom = body.tom || 'sofisticado';
+      const extra = body.extra || '';
+
+      const roteiroMd = lerArquivo(`roteiros/${nome}_roteiro.md`);
+      const { brand } = loadContext();
+      if (!roteiroMd) return sendJSON(res, { erro: 'Roteiro nao encontrado' }, 404);
+
+      const numCenas = duracao <= 15 ? 3 : (duracao <= 20 ? 4 : 5);
+      const durCena = Math.round(duracao / numCenas);
+
+      console.log(`  Gerando script de video (${numCenas} cenas, ${duracao}s, tom: ${tom})`);
+
+      try {
+        const resposta = await chamarAgenteTexto(
+          `Voce e um diretor de video especializado em marketing imobiliario brasileiro.
+Crie scripts para videos curtos de Reels/Stories no Instagram.
+Tom: ${tom}. Voz em portugues brasileiro natural e envolvente.
+MARCA: ${brand}`,
+          `ROTEIRO DO CRIATIVO:\n${roteiroMd}\n\n${extra ? 'INFORMACOES EXTRAS: ' + extra + '\n' : ''}
+Crie um script de video de ${duracao} segundos dividido em ${numCenas} cenas.
+Retorne APENAS JSON valido sem markdown:
+{
+  "titulo": "titulo curto e impactante do video",
+  "descricao": "descricao em uma frase do objetivo",
+  "cenas": [${Array.from({ length: numCenas }, (_, i) => `
+    {"duracao": ${durCena}, "narracao": "texto narrado cena ${i + 1} em PT-BR", "visual": "cinematic prompt in English for Flux AI, scene ${i + 1}, 4k, vertical 9:16"}`).join(',')}
+  ]
+}`
+        );
+        const match = resposta.match(/\{[\s\S]*\}/);
+        const script = JSON.parse(match[0]);
+        salvarArquivo(`roteiros/${nome}_video_script.json`, JSON.stringify(script, null, 2));
+        return sendJSON(res, { ok: true, script });
+      } catch (e) {
+        return sendJSON(res, { erro: e.message }, 500);
+      }
+    }
+
+    // --- POST /api/renderizar-video — ElevenLabs + Fal.ai + FFmpeg ---
+    if (pathname === '/api/renderizar-video' && req.method === 'POST') {
+      const body = JSON.parse(await readBody(req));
+      const nome = body.campanha || '';
+      const cenas = body.cenas || [];
+      if (!cenas.length) return sendJSON(res, { erro: 'Nenhuma cena fornecida' }, 400);
+
+      console.log(`  Renderizando video: ${nome} (${cenas.length} cenas)`);
+
+      try {
+        const { gerarVideo } = require('./video_generator');
+        // Pass cenas directly to video generator
+        const roteiroMd = lerArquivo(`roteiros/${nome}_roteiro.md`);
+        const fotos = buscarFotosCampanha(nome);
+        const { outputPath, script } = await gerarVideo(
+          nome, roteiroMd, fotos.length > 0 ? fotos : null,
+          cenas.reduce((s, c) => s + (c.duracao || 5), 0), 'sofisticado', '',
+          cenas // pass edited cenas
+        );
+        return sendJSON(res, { ok: true, video: path.basename(outputPath) });
+      } catch (e) {
+        console.error(`  Erro renderizar: ${e.message}`);
+        return sendJSON(res, { erro: e.message }, 500);
+      }
+    }
+
+    // --- POST /api/gerar-video — Gemini + ElevenLabs + FFmpeg (legacy) ---
+    if (pathname === '/api/gerar-video' && req.method === 'POST') {
+      const body = JSON.parse(await readBody(req));
+      const nome = body.campanha || '';
+      const duracao = body.duracao || 20;
+      const tom = body.tom || 'sofisticado';
+      const extra = body.extra || '';
+      const fonte = body.fonte || 'fotos';
+
+      const roteiroMd = lerArquivo(`roteiros/${nome}_roteiro.md`);
+      if (!roteiroMd) return sendJSON(res, { erro: 'Roteiro nao encontrado. Gere o roteiro primeiro.' }, 404);
+
+      // Busca fotos se fonte = 'fotos'
+      const fotos = fonte === 'fotos' ? buscarFotosCampanha(nome) : [];
+      if (fonte === 'fotos' && fotos.length === 0) {
+        return sendJSON(res, { erro: 'Nenhuma foto encontrada para esta campanha. Envie fotos na tela Nova Campanha.' }, 400);
+      }
+
+      console.log(`  Gerando video para: ${nome} (duracao=${duracao}s, tom=${tom}, fonte=${fonte}, ${fotos.length} fotos)`);
+      try {
+        const { gerarVideo } = require('./video_generator');
+        const { outputPath, script } = await gerarVideo(nome, roteiroMd, fotos.length > 0 ? fotos : null, duracao, tom, extra);
+        return sendJSON(res, { ok: true, video: path.basename(outputPath), script });
+      } catch (e) {
+        console.error(`  Erro video: ${e.message}`);
+        return sendJSON(res, { erro: e.message }, 500);
+      }
+    }
+
+    // --- GET /api/videos ---
+    if (pathname === '/api/videos') {
+      const videoDir = path.join(ROOT, 'criativos', 'videos');
+      if (!fs.existsSync(videoDir)) return sendJSON(res, []);
+      const videos = fs.readdirSync(videoDir).filter(f => f.endsWith('.mp4')).sort();
+      return sendJSON(res, videos);
+    }
+
     // === STATIC FILES ===
     if (pathname === '/' || pathname === '/index.html') return sendFile(res, path.join(ROOT, 'index.html'));
     if (pathname.startsWith('/assets/')) return sendFile(res, path.join(ROOT, pathname.substring(1)));
     if (pathname.startsWith('/criativos/png/')) return sendFile(res, path.join(ROOT, pathname.substring(1)));
+    if (pathname.startsWith('/criativos/videos/')) return sendFile(res, path.join(ROOT, pathname.substring(1)));
 
     // Fallback
     const filePath = path.join(ROOT, pathname.substring(1));
@@ -658,10 +663,8 @@ server.listen(PORT, () => {
   console.log(`\n  Seazone Creative Machine rodando em http://localhost:${PORT}`);
   console.log(`  ─────────────────────────────────────`);
   console.log(`  TEXTO (roteiros/ajustes):`);
-  console.log(`    Gemini 2.5 Flash: ${ok(GEMINI_KEY) ? 'Configurado (principal)' : 'Pendente'}`);
-  console.log(`    OpenRouter:       ${ok(OPENROUTER_KEY) ? 'Configurado (backup)' : 'Pendente'}`);
+  console.log(`    OpenRouter (Claude 3.5 Sonnet): ${ok(OPENROUTER_KEY) ? 'Configurado' : 'PENDENTE — edite .env'}`);
   console.log(`  IMAGENS (criativos):`);
-  console.log(`    OpenAI (gpt-image-1/DALL-E 3): ${ok(OPENAI_KEY) ? 'Configurado (principal)' : 'Pendente'}`);
-  console.log(`    Fal.ai (Flux):                 ${ok(FAL_KEY) ? 'Configurado (backup)' : 'Pendente'}`);
+  console.log(`    Fotos do usuario + Compositor HTML/Playwright`);
   console.log(`  ─────────────────────────────────────\n`);
 });
