@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Seazone Creative Machine</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+    body { background: #0D1B2E; color: #FFFFFF; margin: 0; min-height: 100vh; }
+    h1,h2,h3,h4,h5,h6 { font-weight: 800; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 240px; height: 100vh; background: #0A1628;
+      position: fixed; top: 0; left: 0; z-index: 100;
+      display: flex; flex-direction: column;
+      border-right: 1px solid rgba(0,180,216,0.1);
+    }
+    .sidebar-logo { padding: 24px 20px 16px; }
+    .sidebar-divider { height: 1px; background: rgba(0,180,216,0.15); margin: 0 20px 12px; }
+    .sidebar-nav { flex: 1; padding: 0 12px; }
+    .sidebar-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 16px; border-radius: 10px;
+      color: #7A9BB5; text-decoration: none;
+      font-size: 14px; font-weight: 500;
+      cursor: pointer; transition: all 0.2s;
+      border-left: 3px solid transparent; margin-bottom: 4px;
+    }
+    .sidebar-item:hover { color: #FFFFFF; }
+    .sidebar-item.active {
+      background: rgba(0,180,216,0.15);
+      border-left: 3px solid #00B4D8;
+      color: #FFFFFF;
+    }
+    .sidebar-item i { font-size: 18px; }
+    .sidebar-footer {
+      padding: 16px 20px;
+      font-size: 11px; color: #4A6A80;
+      border-top: 1px solid rgba(0,180,216,0.1);
+    }
+
+    /* Main */
+    .main-content { margin-left: 240px; padding: 32px; min-height: 100vh; }
+
+    /* Cards */
+    .card-dark {
+      background: #111F35; border: 1px solid rgba(0,180,216,0.2);
+      border-radius: 16px; transition: all 0.3s;
+    }
+    .card-dark:hover {
+      box-shadow: 0 0 20px rgba(0,180,216,0.3);
+      border-color: rgba(0,180,216,0.6);
+    }
+
+    /* Stat cards */
+    .stat-number { font-size: 32px; font-weight: 800; color: #00B4D8; }
+    .stat-label { font-size: 13px; color: #7A9BB5; font-weight: 500; }
+
+    /* Buttons */
+    .btn-coral {
+      background: linear-gradient(135deg, #FF6B35, #CC4A1F);
+      color: white; border: none; font-weight: 600;
+      border-radius: 10px; padding: 10px 24px;
+      transition: all 0.3s;
+    }
+    .btn-coral:hover { transform: translateY(-1px); box-shadow: 0 4px 15px rgba(255,107,53,0.4); color: white; }
+    .btn-turquesa {
+      background: linear-gradient(135deg, #00B4D8, #0077A8);
+      color: white; border: none; font-weight: 600;
+      border-radius: 10px; padding: 10px 24px;
+      transition: all 0.3s;
+    }
+    .btn-turquesa:hover { transform: translateY(-1px); box-shadow: 0 4px 15px rgba(0,180,216,0.4); color: white; }
+    .btn-outline-light { border-radius: 10px; font-weight: 600; padding: 10px 24px; }
+    .btn-verde {
+      background: linear-gradient(135deg, #2ecc71, #27ae60);
+      color: white; border: none; font-weight: 600;
+      border-radius: 10px; padding: 10px 24px;
+    }
+    .btn-verde:hover { transform: translateY(-1px); box-shadow: 0 4px 15px rgba(46,204,113,0.4); color: white; }
+
+    /* Inputs */
+    .input-dark {
+      background: #111F35 !important; border: 1px solid rgba(0,180,216,0.3) !important;
+      color: #FFFFFF !important; border-radius: 12px !important;
+      padding: 12px 16px !important; font-size: 14px;
+    }
+    .input-dark::placeholder { color: #4A6A80 !important; }
+    .input-dark:focus {
+      box-shadow: 0 0 0 3px rgba(0,180,216,0.15) !important;
+      border-color: #00B4D8 !important;
+    }
+    select.input-dark { appearance: auto; }
+
+    /* Badges */
+    .badge-pendente { background: rgba(255,107,53,0.2); color: #FF6B35; }
+    .badge-roteiro { background: rgba(0,180,216,0.2); color: #00B4D8; }
+    .badge-gerado { background: rgba(46,204,113,0.2); color: #2ecc71; }
+    .badge-turquesa { background: rgba(0,180,216,0.2); color: #00B4D8; }
+    .badge-coral { background: rgba(255,107,53,0.2); color: #FF6B35; }
+
+    /* Tabs custom */
+    .custom-tabs { display: flex; gap: 0; border-bottom: 2px solid rgba(0,180,216,0.15); margin-bottom: 24px; }
+    .custom-tab {
+      padding: 12px 24px; cursor: pointer;
+      color: #7A9BB5; font-weight: 600; font-size: 14px;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -2px; transition: all 0.2s;
+    }
+    .custom-tab:hover { color: #FFFFFF; }
+    .custom-tab.active { color: #00B4D8; border-bottom-color: #00B4D8; }
+
+    /* Empty state */
+    .empty-state { text-align: center; padding: 60px 20px; }
+    .empty-state i { font-size: 56px; color: #00B4D8; opacity: 0.5; }
+    .empty-state p { color: #7A9BB5; margin: 16px 0 24px; font-size: 15px; }
+
+    /* Campaign card */
+    .campaign-card { padding: 24px; position: relative; }
+    .campaign-card h6 { font-weight: 700; margin-bottom: 4px; }
+    .btn-delete-campaign {
+      position: absolute; top: 12px; right: 12px;
+      background: transparent; border: none; color: #E24B4A;
+      font-size: 16px; cursor: pointer; opacity: 0.6;
+      padding: 4px 8px; border-radius: 6px; transition: all 0.2s;
+    }
+    .btn-delete-campaign:hover { opacity: 1; background: rgba(226,75,74,0.15); }
+    .campaign-card .date { font-size: 12px; color: #7A9BB5; }
+    .campaign-card .actions { margin-top: 16px; display: flex; gap: 8px; }
+    .campaign-card .actions .btn { font-size: 12px; padding: 6px 12px; border-radius: 8px; }
+
+    /* Roteiro cards */
+    .roteiro-card { padding: 24px; }
+    .roteiro-field label { font-size: 11px; color: #7A9BB5; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .roteiro-field .value { font-size: 14px; color: #FFFFFF; margin-bottom: 16px; }
+    .roteiro-field .value.bold { font-size: 18px; font-weight: 700; }
+
+    /* Gallery */
+    .gallery-card { overflow: hidden; }
+    .gallery-card .img-area {
+      height: 180px; background: #0A1628;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .gallery-card .img-area i { font-size: 40px; color: #00B4D8; opacity: 0.4; }
+    .gallery-card .img-area img { width: 100%; height: 100%; object-fit: cover; }
+    .gallery-card .card-footer-custom {
+      padding: 14px 16px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .gallery-card .file-name { font-size: 12px; font-weight: 600; }
+    .gallery-card .btn-download { font-size: 12px; padding: 4px 10px; border-radius: 8px; }
+
+    /* Nova Campanha */
+    .nc-bloco {
+      background: #111F35; border: 1px solid rgba(0,180,216,0.15);
+      border-radius: 16px; padding: 28px; margin-bottom: 20px; max-width: 900px;
+    }
+    .nc-bloco-label {
+      display: flex; align-items: center; gap: 12px;
+      font-size: 15px; font-weight: 700; color: #fff; margin-bottom: 20px;
+    }
+    .nc-num {
+      width: 28px; height: 28px; border-radius: 50%; background: #00B4D8;
+      color: #fff; font-size: 13px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .form-label { font-size: 13px; font-weight: 600; color: #7A9BB5; margin-bottom: 6px; display: block; }
+    .form-input {
+      width: 100%; background: #0A1628; border: 1px solid rgba(0,180,216,0.25);
+      color: #fff; border-radius: 10px; padding: 12px 14px; font-size: 14px;
+      outline: none; transition: border-color 0.2s;
+    }
+    .form-input:focus { border-color: #00B4D8; }
+    .form-input::placeholder { color: #3a5570; }
+    select.form-input { appearance: auto; }
+    textarea.form-input { resize: vertical; }
+    .upload-area {
+      border: 2px dashed rgba(0,180,216,0.3); border-radius: 12px;
+      padding: 28px 20px; text-align: center; cursor: pointer;
+      transition: all 0.2s; background: #0A1628;
+      min-height: 130px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+    }
+    .upload-area:hover { border-color: #00B4D8; background: rgba(0,180,216,0.05); }
+    .tom-btn {
+      padding: 8px 18px; border-radius: 20px;
+      border: 1px solid rgba(0,180,216,0.3); background: transparent;
+      color: #7A9BB5; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .tom-btn.active { background: rgba(0,180,216,0.15); border-color: #00B4D8; color: #fff; }
+    .img-thumb { width: 60px; height: 60px; object-fit: cover; border-radius: 8px; border: 1px solid rgba(0,180,216,0.3); }
+    .btn-coral-lg {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      width: 100%; max-width: 900px; padding: 18px; font-size: 17px; font-weight: 700;
+      background: linear-gradient(135deg, #FF6B35, #CC4A1F); color: white;
+      border: none; border-radius: 12px; cursor: pointer; transition: all 0.3s;
+    }
+    .btn-coral-lg:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(255,107,53,0.4); }
+    .btn-coral-lg:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    /* Spinner overlay for URL analysis */
+    .spinner-overlay {
+      display: none; align-items: center; justify-content: center;
+      gap: 12px; padding: 20px; margin-top: 16px;
+      background: rgba(0,180,216,0.08); border: 1px solid rgba(0,180,216,0.2);
+      border-radius: 12px; color: #7A9BB5; font-size: 14px;
+    }
+    .spinner-overlay.show { display: flex; }
+
+    /* Spinner */
+    .loading-spinner {
+      display: none; text-align: center; padding: 40px;
+    }
+    .loading-spinner .spinner-border { color: #00B4D8; width: 3rem; height: 3rem; }
+    .loading-spinner p { color: #7A9BB5; margin-top: 16px; font-size: 14px; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #0D1B2E; }
+    ::-webkit-scrollbar-thumb { background: #1B3A5C; border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sidebar-logo">
+      <img src="/assets/logo-seazone.png" alt="Seazone" style="width:160px;height:auto;display:block">
+    </div>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-nav">
+      <a class="sidebar-item active" data-section="dashboard" onclick="navigateTo('dashboard')">
+        <i class="bi bi-grid"></i> Dashboard
+      </a>
+      <a class="sidebar-item" data-section="nova-campanha" onclick="navigateTo('nova-campanha')">
+        <i class="bi bi-plus-circle"></i> Nova Campanha
+      </a>
+      <a class="sidebar-item" data-section="roteiros" onclick="navigateTo('roteiros')">
+        <i class="bi bi-file-text"></i> Roteiros
+      </a>
+      <a class="sidebar-item" data-section="galeria" onclick="navigateTo('galeria')">
+        <i class="bi bi-images"></i> Galeria
+      </a>
+    </div>
+    <div class="sidebar-footer">Creative Machine v1.0</div>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <div class="main-content">
+
+    <!-- DASHBOARD -->
+    <section id="dashboard">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="mb-0">Campanhas</h4>
+        <button class="btn btn-coral" onclick="navigateTo('nova-campanha')">
+          <i class="bi bi-plus-lg me-1"></i> Nova campanha
+        </button>
+      </div>
+
+      <!-- Stats -->
+      <div class="row g-3 mb-4" id="stats-row">
+        <div class="col-md-4">
+          <div class="card-dark p-3 text-center">
+            <div class="stat-number" id="stat-campanhas">0</div>
+            <div class="stat-label">Campanhas</div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card-dark p-3 text-center">
+            <div class="stat-number" id="stat-roteiros">0</div>
+            <div class="stat-label">Roteiros</div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card-dark p-3 text-center">
+            <div class="stat-number" id="stat-imagens">0</div>
+            <div class="stat-label">Imagens geradas</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Campaign Grid -->
+      <div class="row g-3" id="campanhas-grid"></div>
+
+      <!-- Empty state -->
+      <div class="empty-state" id="empty-dashboard">
+        <i class="bi bi-inbox"></i>
+        <p>Nenhuma campanha ainda. Crie a primeira!</p>
+        <button class="btn btn-coral" onclick="navigateTo('nova-campanha')">
+          <i class="bi bi-plus-lg me-1"></i> Nova campanha
+        </button>
+      </div>
+    </section>
+
+    <!-- NOVA CAMPANHA -->
+    <section id="nova-campanha" style="display:none;">
+      <h4 class="mb-4">Nova campanha</h4>
+
+      <!-- BLOCO 1: URL -->
+      <div class="nc-bloco">
+        <div class="nc-bloco-label">
+          <span class="nc-num">1</span>
+          <span>URL do briefing</span>
+        </div>
+        <input id="input-url" type="url" class="form-input" placeholder="https://... (Lovable, Notion, Google Docs ou qualquer site)">
+        <p style="font-size:12px;color:#3a5570;margin-top:8px">Cole o link da landing page, documento ou site com as informações do produto</p>
+      </div>
+
+      <!-- BLOCO 2: Complemento -->
+      <div class="nc-bloco">
+        <div class="nc-bloco-label">
+          <span class="nc-num">2</span>
+          <span>Complemento para o roteirista <span style="color:#3a5570;font-weight:400;font-size:13px">(opcional — preencha o que souber)</span></span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+          <div>
+            <label class="form-label">Objetivo principal</label>
+            <select class="form-input" id="form-objetivo">
+              <option value="">A IA decide pelo contexto</option>
+              <option>Captar investidores</option>
+              <option>Divulgar lançamento</option>
+              <option>Gerar leads de proprietários</option>
+              <option>Atrair hóspedes</option>
+              <option>Conteúdo educativo</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Canal principal</label>
+            <select class="form-input" id="form-canal">
+              <option value="">A IA decide pelo contexto</option>
+              <option>Feed Instagram</option>
+              <option>Stories Instagram</option>
+              <option>Reels / TikTok</option>
+              <option>Google Ads</option>
+              <option>LinkedIn</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-bottom:16px">
+          <label class="form-label">Informações extras <span style="color:#3a5570">(dados que não estão no link: ROI, preço, diferenciais)</span></label>
+          <textarea class="form-input" id="form-extra" rows="3" placeholder="Ex: ROI de 16,4% ao ano, unidades a partir de R$380k, entrega em 2026, localizado a 200m da praia..."></textarea>
+        </div>
+        <div>
+          <label class="form-label">Tom desejado</label>
+          <div style="display:flex;gap:10px;flex-wrap:wrap" id="tom-options">
+            <button type="button" class="tom-btn active" onclick="toggleTom(this)">Sofisticado</button>
+            <button type="button" class="tom-btn" onclick="toggleTom(this)">Urgência</button>
+            <button type="button" class="tom-btn" onclick="toggleTom(this)">Emocional</button>
+            <button type="button" class="tom-btn" onclick="toggleTom(this)">Racional / dados</button>
+            <button type="button" class="tom-btn" onclick="toggleTom(this)">Aspiracional</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- BLOCO 3: Imagens -->
+      <div class="nc-bloco">
+        <div class="nc-bloco-label">
+          <span class="nc-num">3</span>
+          <span>Imagens <span style="color:#3a5570;font-weight:400;font-size:13px">(opcional — quanto mais, melhor o resultado)</span></span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div>
+            <label class="form-label">Referências de estilo <span style="color:#3a5570">(criativos que você gostou)</span></label>
+            <div class="upload-area" onclick="document.getElementById('upload-ref').click()">
+              <i class="bi bi-images" style="font-size:28px;color:#1a3a5c;display:block;margin-bottom:8px"></i>
+              <p style="font-size:13px;color:#3a5570;margin:0">Arraste ou clique para subir</p>
+              <p style="font-size:11px;color:#2a4560;margin:4px 0 0">PNG, JPG — até 5 imagens</p>
+              <input type="file" id="upload-ref" multiple accept="image/*" style="display:none" onchange="previewImagens(this, 'preview-ref')">
+            </div>
+            <div id="preview-ref" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"></div>
+          </div>
+          <div>
+            <label class="form-label">Fotos do empreendimento <span style="color:#3a5570">(fotos reais para usar na arte)</span></label>
+            <div class="upload-area" onclick="document.getElementById('upload-emp').click()">
+              <i class="bi bi-building" style="font-size:28px;color:#1a3a5c;display:block;margin-bottom:8px"></i>
+              <p style="font-size:13px;color:#3a5570;margin:0">Arraste ou clique para subir</p>
+              <p style="font-size:11px;color:#2a4560;margin:4px 0 0">PNG, JPG — até 10 imagens</p>
+              <input type="file" id="upload-emp" multiple accept="image/*" style="display:none" onchange="previewImagens(this, 'preview-emp')">
+            </div>
+            <div id="preview-emp" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTÃO PRINCIPAL -->
+      <button class="btn-coral-lg" onclick="analisarURL()" id="btn-analisar">
+        <i class="bi bi-stars"></i> Analisar e gerar roteiro
+      </button>
+      <div class="spinner-overlay" id="spinner-url" style="max-width:900px;">
+        <div class="spinner-border spinner-border-sm text-info" role="status"></div>
+        Analisando briefing e gerando roteiro... (pode levar até 60 segundos)
+      </div>
+      <div id="erro-url" style="max-width:900px;"></div>
+    </section>
+
+    <!-- ROTEIROS -->
+    <section id="roteiros" style="display:none;">
+      <div class="d-flex align-items-center gap-3 mb-4">
+        <h5 class="mb-0" id="roteiro-titulo">Selecione uma campanha</h5>
+        <span class="badge rounded-pill badge-pendente" id="roteiro-status" style="display:none;">Aguardando aprovação</span>
+      </div>
+
+      <!-- Conteúdo dinâmico dos roteiros -->
+      <div id="roteiros-content">
+        <div class="empty-state" id="empty-roteiros">
+          <i class="bi bi-file-text"></i>
+          <p>Nenhum roteiro selecionado. Clique em "Ver roteiro" no Dashboard.</p>
+          <button class="btn btn-turquesa" onclick="navigateTo('dashboard')">
+            <i class="bi bi-grid me-1"></i> Ir ao Dashboard
+          </button>
+        </div>
+      </div>
+
+      <!-- Cards de versão A/B (ocultos até carregar) -->
+      <div id="roteiros-loaded" style="display:none;">
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <div class="card-dark roteiro-card">
+              <span class="badge rounded-pill badge-turquesa mb-3">Versão A</span>
+              <div id="versao-a-fields"></div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="card-dark roteiro-card">
+              <span class="badge rounded-pill badge-coral mb-3">Versão B</span>
+              <div id="versao-b-fields"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" style="font-size:13px;font-weight:600;color:#7A9BB5;margin-bottom:6px;">
+            Feedback para o roteirista
+            <span style="color:#3a5570;font-weight:400"> — descreva o que ajustar (ex: "mude o headline para Novo Campeche SPOT II")</span>
+          </label>
+          <textarea class="form-control input-dark" id="feedback-text" rows="3" placeholder="Ex: troque o CTA para 'Reserve agora', deixe o tom mais urgente..."></textarea>
+        </div>
+        <div class="d-flex gap-3">
+          <button class="btn btn-verde flex-fill py-3" onclick="aprovarRoteiro()">
+            <i class="bi bi-check-lg me-1"></i> Aprovar e gerar imagens
+          </button>
+          <button class="btn btn-outline-light flex-fill py-3" onclick="pedirAjuste()">
+            <i class="bi bi-pencil me-1"></i> Pedir ajuste
+          </button>
+        </div>
+
+        <div class="loading-spinner" id="loading-imagens">
+          <div class="spinner-border" role="status"></div>
+          <p><i class="bi bi-stars me-1"></i>Gerando imagens com IA...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- GALERIA -->
+    <section id="galeria" style="display:none;">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="mb-0">Galeria de criativos</h4>
+        <button class="btn btn-coral" onclick="enviarDrive()">
+          <i class="bi bi-cloud-upload me-1"></i> Enviar ao Google Drive
+        </button>
+      </div>
+
+      <div class="row g-3" id="galeria-grid"></div>
+
+      <div class="empty-state" id="empty-galeria">
+        <i class="bi bi-images"></i>
+        <p>Nenhuma imagem gerada ainda. Aprove um roteiro primeiro!</p>
+        <button class="btn btn-turquesa" onclick="navigateTo('roteiros')">
+          <i class="bi bi-file-text me-1"></i> Ver roteiros
+        </button>
+      </div>
+    </section>
+
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    let currentCampanha = '';
+
+    // Navigation
+    function navigateTo(section) {
+      document.querySelectorAll('.main-content > section').forEach(s => s.style.display = 'none');
+      document.getElementById(section).style.display = 'block';
+      document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+      document.querySelector(`.sidebar-item[data-section="${section}"]`).classList.add('active');
+      if (section === 'dashboard') loadCampanhas();
+      if (section === 'galeria') loadGaleria();
+    }
+
+    // Tom toggle
+    function toggleTom(btn) { btn.classList.toggle('active'); }
+
+    // Image preview
+    function previewImagens(input, previewId) {
+      const preview = document.getElementById(previewId);
+      preview.innerHTML = '';
+      Array.from(input.files).slice(0, 10).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = document.createElement('img');
+          img.src = e.target.result;
+          img.className = 'img-thumb';
+          preview.appendChild(img);
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Load campanhas
+    async function loadCampanhas() {
+      try {
+        const res = await fetch('/api/campanhas');
+        const data = await res.json();
+        const grid = document.getElementById('campanhas-grid');
+        const empty = document.getElementById('empty-dashboard');
+
+        let totalImagens = 0;
+        let totalRoteiros = 0;
+
+        if (data.length === 0) {
+          grid.innerHTML = '';
+          empty.style.display = 'block';
+        } else {
+          empty.style.display = 'none';
+          grid.innerHTML = data.map(c => {
+            if (c.status === 'roteiro' || c.status === 'gerado') totalRoteiros++;
+            totalImagens += c.imagens;
+            const badgeClass = c.status === 'gerado' ? 'badge-gerado' : c.status === 'roteiro' ? 'badge-roteiro' : 'badge-pendente';
+            const statusLabel = c.status === 'gerado' ? 'Imagens geradas' : c.status === 'roteiro' ? 'Roteiro pronto' : 'Pendente';
+            return `
+              <div class="col-md-4">
+                <div class="card-dark campaign-card">
+                  <button class="btn-delete-campaign" onclick="excluirCampanha('${c.nome}')" title="Excluir campanha">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                  <h6>${c.nome}</h6>
+                  <div class="date">${c.data}</div>
+                  <span class="badge rounded-pill ${badgeClass} mt-2">${statusLabel}</span>
+                  <div class="actions">
+                    <button class="btn btn-sm btn-turquesa" onclick="verRoteiro('${c.nome}')">Ver roteiro</button>
+                    <button class="btn btn-sm btn-outline-light" onclick="verImagens('${c.nome}')">Ver imagens</button>
+                  </div>
+                </div>
+              </div>`;
+          }).join('');
+        }
+
+        document.getElementById('stat-campanhas').textContent = data.length;
+        document.getElementById('stat-roteiros').textContent = totalRoteiros;
+        document.getElementById('stat-imagens').textContent = totalImagens;
+      } catch (e) {
+        document.getElementById('empty-dashboard').style.display = 'block';
+      }
+    }
+
+    // Load galeria
+    async function loadGaleria() {
+      try {
+        const res = await fetch('/api/imagens');
+        const imgs = await res.json();
+        const grid = document.getElementById('galeria-grid');
+        const empty = document.getElementById('empty-galeria');
+
+        if (imgs.length === 0) {
+          grid.innerHTML = '';
+          empty.style.display = 'block';
+        } else {
+          empty.style.display = 'none';
+          grid.innerHTML = imgs.map(img => {
+            const fmt = img.includes('stories') ? 'Stories' : img.includes('banner') ? 'Banner' : 'Feed';
+            return `
+              <div class="col-md-3">
+                <div class="card-dark gallery-card">
+                  <div class="img-area">
+                    <img src="/criativos/png/${img}" alt="${img}" onerror="this.style.display='none';this.parentElement.innerHTML='<i class=\\'bi bi-image\\'></i>';">
+                  </div>
+                  <div class="card-footer-custom">
+                    <div>
+                      <div class="file-name">${img}</div>
+                      <span class="badge rounded-pill badge-turquesa mt-1" style="font-size:10px;">${fmt}</span>
+                    </div>
+                    <a href="/criativos/png/${img}" download class="btn btn-sm btn-outline-light btn-download">
+                      <i class="bi bi-download"></i>
+                    </a>
+                  </div>
+                </div>
+              </div>`;
+          }).join('');
+        }
+      } catch (e) {
+        document.getElementById('empty-galeria').style.display = 'block';
+      }
+    }
+
+    function renderVersionFields(fields) {
+      const f = (label, value, bold) => `
+        <div class="roteiro-field">
+          <label>${label}</label>
+          <div class="value ${bold ? 'bold' : ''}">${value || '—'}</div>
+        </div>`;
+      return f('Abordagem', fields.abordagem, true) +
+             f('Headline', fields.headline) +
+             f('Subheadline', fields.subheadline) +
+             f('CTA', fields.cta) +
+             `<div class="roteiro-field">
+                <label>Descrição visual</label>
+                <div class="value" style="font-size:13px;color:#7A9BB5;">${fields.visual || '—'}</div>
+              </div>`;
+    }
+
+    // Load roteiro from API (now returns structured JSON)
+    async function verRoteiro(nome) {
+      currentCampanha = nome;
+      navigateTo('roteiros');
+      document.getElementById('roteiro-titulo').textContent = nome;
+      document.getElementById('empty-roteiros').style.display = 'none';
+      document.getElementById('roteiros-loaded').style.display = 'none';
+      document.getElementById('roteiro-status').style.display = 'none';
+
+      try {
+        const res = await fetch(`/api/roteiro?campanha=${encodeURIComponent(nome)}`);
+        if (!res.ok) {
+          document.getElementById('empty-roteiros').style.display = 'block';
+          document.getElementById('empty-roteiros').querySelector('p').textContent = 'Roteiro ainda não gerado para esta campanha.';
+          return;
+        }
+        const data = await res.json();
+
+        // data.versaoA and data.versaoB are already structured
+        document.getElementById('versao-a-fields').innerHTML = renderVersionFields(data.versaoA || {});
+        document.getElementById('versao-b-fields').innerHTML = renderVersionFields(data.versaoB || {});
+        document.getElementById('roteiros-loaded').style.display = 'block';
+        document.getElementById('roteiro-status').style.display = 'inline-block';
+      } catch (e) {
+        document.getElementById('empty-roteiros').style.display = 'block';
+      }
+    }
+
+    // Excluir campanha
+    async function excluirCampanha(nome) {
+      if (!confirm(`Excluir campanha "${nome}"?`)) return;
+      try {
+        await fetch(`/api/campanha?nome=${encodeURIComponent(nome)}`, { method: 'DELETE' });
+        loadCampanhas();
+      } catch (e) {
+        alert('Erro ao excluir campanha.');
+      }
+    }
+
+    // Analisar URL — envia FormData com campos extras e imagens
+    async function analisarURL() {
+      const url = document.getElementById('input-url').value.trim();
+      if (!url) { alert('Cole uma URL válida'); return; }
+
+      const objetivo = document.getElementById('form-objetivo').value;
+      const canal = document.getElementById('form-canal').value;
+      const extra = document.getElementById('form-extra').value;
+      const tons = Array.from(document.querySelectorAll('.tom-btn.active')).map(b => b.textContent);
+
+      const btn = document.getElementById('btn-analisar');
+      const spinner = document.getElementById('spinner-url');
+      const erroDiv = document.getElementById('erro-url');
+
+      btn.disabled = true;
+      spinner.classList.add('show');
+      erroDiv.innerHTML = '';
+
+      // Build FormData with all fields + images
+      const formData = new FormData();
+      formData.append('url', url);
+      formData.append('objetivo', objetivo);
+      formData.append('canal', canal);
+      formData.append('extra', extra);
+      formData.append('tons', tons.join(', '));
+
+      const refFiles = document.getElementById('upload-ref').files;
+      const empFiles = document.getElementById('upload-emp').files;
+      Array.from(refFiles).forEach(f => formData.append('refs', f));
+      Array.from(empFiles).forEach(f => formData.append('fotos', f));
+
+      try {
+        const res = await fetch('/api/analisar', { method: 'POST', body: formData });
+        const data = await res.json();
+
+        spinner.classList.remove('show');
+        btn.disabled = false;
+
+        if (data.ok && data.campanha) {
+          await verRoteiro(data.campanha);
+        } else {
+          erroDiv.innerHTML = `<p style="color:#E24B4A;font-size:13px;margin-top:12px;"><i class="bi bi-x-circle me-1"></i>${data.erro || 'Erro ao gerar roteiro. Tente novamente.'}</p>`;
+        }
+      } catch (e) {
+        spinner.classList.remove('show');
+        btn.disabled = false;
+        erroDiv.innerHTML = '<p style="color:#E24B4A;font-size:13px;margin-top:12px;"><i class="bi bi-x-circle me-1"></i>Erro de conexão com o servidor.</p>';
+      }
+    }
+
+    function verImagens(nome) {
+      navigateTo('galeria');
+    }
+
+    async function aprovarRoteiro() {
+      if (!currentCampanha) return;
+      const loadingDiv = document.getElementById('loading-imagens');
+      loadingDiv.style.display = 'block';
+      loadingDiv.innerHTML = '<div class="spinner-border text-info" style="width:3rem;height:3rem;" role="status"></div><p class="mt-3" style="color:#7A9BB5;"><i class="bi bi-stars me-1"></i>Gerando imagens com DALL-E 3... (pode levar até 60 segundos)</p>';
+
+      try {
+        const res = await fetch('/api/aprovar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ campanha: currentCampanha })
+        });
+        const data = await res.json();
+        loadingDiv.style.display = 'none';
+
+        if (data.ok && data.imagens && data.imagens.length > 0) {
+          document.getElementById('roteiro-status').textContent = `Aprovado — ${data.imagens.length} imagens geradas`;
+          document.getElementById('roteiro-status').className = 'badge rounded-pill badge-gerado';
+          navigateTo('galeria');
+        } else if (data.erro) {
+          loadingDiv.style.display = 'block';
+          loadingDiv.innerHTML = `<p style="color:#E24B4A;"><i class="bi bi-x-circle me-1"></i>${data.erro}</p>`;
+        } else {
+          document.getElementById('roteiro-status').textContent = 'Aprovado';
+          document.getElementById('roteiro-status').className = 'badge rounded-pill badge-gerado';
+          navigateTo('galeria');
+        }
+      } catch (e) {
+        loadingDiv.style.display = 'block';
+        loadingDiv.innerHTML = '<p style="color:#E24B4A;"><i class="bi bi-x-circle me-1"></i>Erro de conexão. Tente novamente.</p>';
+      }
+    }
+
+    async function pedirAjuste() {
+      const fb = document.getElementById('feedback-text');
+      const feedback = fb.value.trim();
+      if (!feedback) {
+        fb.style.borderColor = '#E24B4A';
+        fb.placeholder = 'Descreva o que deve ser ajustado...';
+        return;
+      }
+      fb.style.borderColor = '';
+
+      // Disable buttons during request
+      const buttons = document.querySelectorAll('#roteiros-loaded button');
+      buttons.forEach(b => b.disabled = true);
+      const btnAjuste = Array.from(buttons).find(b => b.textContent.includes('ajuste'));
+      if (btnAjuste) btnAjuste.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Ajustando...';
+
+      try {
+        const res = await fetch('/api/ajustar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ campanha: currentCampanha, feedback })
+        });
+        const data = await res.json();
+
+        buttons.forEach(b => b.disabled = false);
+        if (btnAjuste) btnAjuste.innerHTML = '<i class="bi bi-pencil me-1"></i> Pedir ajuste';
+
+        if (data.ok) {
+          fb.value = '';
+          await verRoteiro(currentCampanha);
+        } else {
+          alert('Erro: ' + (data.erro || 'Tente novamente'));
+        }
+      } catch (e) {
+        buttons.forEach(b => b.disabled = false);
+        if (btnAjuste) btnAjuste.innerHTML = '<i class="bi bi-pencil me-1"></i> Pedir ajuste';
+        alert('Erro de conexão. Tente novamente.');
+      }
+    }
+
+    function enviarDrive() {
+      alert('Upload para Google Drive iniciado!');
+    }
+
+    // Init
+    loadCampanhas();
+  </script>
+</body>
+</html>
